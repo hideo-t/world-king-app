@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>世界王アプリ</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Helvetica Neue', Arial, sans-serif;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            background: #000;
+            color: #fff;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+        }
+
+        .game-container {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .background-image {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            z-index: 1;
+        }
+
+        .fallback-bg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #1a1a2e, #16213e, #0f3460);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 4rem;
+            z-index: 0;
+        }
+
+        .ui-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            pointer-events: none;
+        }
+
+        .chapter-indicator {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: bold;
+            pointer-events: auto;
+        }
+
+        .game-menu {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            display: flex;
+            gap: 10px;
+        }
+
+        .menu-btn {
+            background: rgba(0, 0, 0, 0.7);
+            border: none;
+            color: #fff;
+            padding: 8px 12px;
+            border-radius: 15px;
+            font-size: 12px;
+            cursor: pointer;
+            pointer-events: auto;
+            touch-action: manipulation;
+        }
+
+        .menu-btn:active {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .story-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            padding: 20px;
+        }
+
+        .dialogue-box {
+            background: linear-gradient(135deg, rgba(0, 0, 0, 0.8), rgba(20, 20, 60, 0.8));
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            pointer-events: auto;
+        }
+
+        .speaker-name {
+            color: #88ccff;
+            font-weight: bold;
+            font-size: 16px;
+            margin-bottom: 10px;
+        }
+
+        .story-text {
+            font-size: 18px;
+            line-height: 1.6;
+            margin-bottom: 15px;
+        }
+
+        .next-btn {
+            background: linear-gradient(135deg, #4a6cf7, #667eea);
+            border: none;
+            color: #fff;
+            padding: 12px 30px;
+            border-radius: 25px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            align-self: center;
+            touch-action: manipulation;
+            transition: all 0.2s;
+        }
+
+        .next-btn:active {
+            transform: scale(0.95);
+            background: linear-gradient(135deg, #667eea, #4a6cf7);
+        }
+
+        .choices-container {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .choice-btn {
+            background: linear-gradient(135deg, rgba(70, 130, 180, 0.8), rgba(100, 149, 237, 0.8));
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            color: #fff;
+            padding: 15px 20px;
+            border-radius: 20px;
+            font-size: 16px;
+            cursor: pointer;
+            touch-action: manipulation;
+            transition: all 0.2s;
+        }
+
+        .choice-btn:active {
+            transform: scale(0.98);
+            background: linear-gradient(135deg, rgba(100, 149, 237, 0.9), rgba(70, 130, 180, 0.9));
+        }
+
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            z-index: 100;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .modal-content {
+            background: linear-gradient(135deg, #1a1a2e, #16213e);
+            border-radius: 20px;
+            padding: 30px;
+            max-width: 90%;
+            max-height: 80%;
+            overflow-y: auto;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .modal-title {
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            text-align: center;
+            color: #88ccff;
+        }
+
+        .save-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .save-slot {
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            color: #fff;
+            padding: 15px;
+            border-radius: 10px;
+            cursor: pointer;
+            touch-action: manipulation;
+            font-size: 14px;
+        }
+
+        .save-slot:active {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .close-modal {
+            background: #666;
+            border: none;
+            color: #fff;
+            padding: 10px 20px;
+            border-radius: 20px;
+            cursor: pointer;
+            width: 100%;
+            touch-action: manipulation;
+        }
+
+        .title-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #0f0f23, #1a1a2e, #16213e);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 50;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .title-logo {
+            font-size: 3rem;
+            font-weight: bold;
+            color: #88ccff;
+            margin-bottom: 10px;
+            text-shadow: 0 0 20px rgba(136, 204, 255, 0.5);
+        }
+
+        .title-subtitle {
+            font-size: 1.2rem;
+            color: #ccc;
+            margin-bottom: 50px;
+        }
+
+        .start-btn {
+            background: linear-gradient(135deg, #4a6cf7, #667eea);
+            border: none;
+            color: #fff;
+            padding: 15px 40px;
+            border-radius: 30px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            touch-action: manipulation;
+            margin: 10px;
+            transition: all 0.2s;
+        }
+
+        .start-btn:active {
+            transform: scale(0.95);
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        @media (max-width: 390px) {
+            .title-logo {
+                font-size: 2.5rem;
+            }
+            .story-text {
+                font-size: 16px;
+            }
+            .dialogue-box {
+                padding: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <!-- タイトル画面 -->
+        <div id="titleScreen" class="title-screen">
+            <div class="title-logo">🌍 世界王</div>
+            <div class="title-subtitle">The World King</div>
+            <button class="start-btn" onclick="startGame()">はじめから</button>
+            <button class="start-btn" onclick="showLoadModal()">続きから</button>
+        </div>
+
+        <!-- 背景画像 -->
+        <img id="backgroundImage" class="background-image" src="" alt="" onerror="showFallback(this)">
+        <div id="fallbackBg" class="fallback-bg hidden">🌆</div>
+
+        <!-- UIオーバーレイ -->
+        <div class="ui-overlay">
+            <!-- メニュー -->
+            <div class="game-menu">
+                <button class="menu-btn" onclick="showSaveModal()">セーブ</button>
+                <button class="menu-btn" onclick="showLoadModal()">ロード</button>
+                <button class="menu-btn" onclick="toggleAuto()">オート</button>
+                <button class="menu-btn" onclick="showLog()">ログ</button>
+            </div>
+
+            <!-- 章表示 -->
+            <div id="chapterIndicator" class="chapter-indicator">第1章</div>
+
+            <!-- ストーリーコンテンツ -->
+            <div class="story-content">
+                <div id="dialogueBox" class="dialogue-box">
+                    <div id="speakerName" class="speaker-name"></div>
+                    <div id="storyText" class="story-text"></div>
+                    <div id="choicesContainer" class="choices-container hidden"></div>
+                    <button id="nextBtn" class="next-btn" onclick="nextNode()">次へ</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- セーブモーダル -->
+        <div id="saveModal" class="modal">
+            <div class="modal-content">
+                <div class="modal-title">セーブ</div>
+                <div class="save-grid" id="saveGrid"></div>
+                <button class="close-modal" onclick="closeSaveModal()">閉じる</button>
+            </div>
+        </div>
+
+        <!-- ロードモーダル -->
+        <div id="loadModal" class="modal">
+            <div class="modal-content">
+                <div class="modal-title">ロード</div>
+                <div class="save-grid" id="loadGrid"></div>
+                <button class="close-modal" onclick="closeLoadModal()">閉じる</button>
+            </div>
+        </div>
+
+        <!-- ログモーダル -->
+        <div id="logModal" class="modal">
+            <div class="modal-content">
+                <div class="modal-title">ログ</div>
+                <div id="logContent" style="max-height: 300px; overflow-y: auto; font-size: 14px; line-height: 1.6;"></div>
+                <button class="close-modal" onclick="closeLogModal()">閉じる</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ゲーム状態
+        let gameState = {
+            currentNode: 'n001',
+            chapter: 1,
+            variables: {
+                Hope: 0,
+                Doubt: 0,
+                Rewrite: 0,
+                Crown: 0
+            },
+            isAuto: false,
+            log: []
+        };
+
+        // ストーリーデータ（第1ブロック：1-10章）
+        const storyData = {
+            n001: {
+                id: 'n001',
+                image: 'assets/illustrations/stories/story_01_base.png',
+                speaker: 'リコ',
+                text: '……これ、なに？\n\n雨に濡れた夕暮れの東京。私の手には、見たこともない古いカセットテープが握られている。',
+                type: 'dialogue',
+                chapter: 1,
+                next: 'n002'
+            },
+            n002: {
+                id: 'n002',
+                image: 'assets/illustrations/stories/story_02_noise.png',
+                speaker: '？？？',
+                text: 'ザザザ……き……こえる……か……？\n\n突然、街の景色がノイズのように歪み始める。何かが、この世界に割り込もうとしている。',
+                type: 'dialogue',
+                chapter: 2,
+                next: 'n003'
+            },
+            n003: {
+                id: 'n003',
+                image: 'assets/illustrations/stories/story_03_chasers.png',
+                speaker: 'リコ',
+                text: '黒いコートを着た人たちが、私を追いかけてくる。\n\n彼らの目は無機質で、まるで機械のよう。私は必死に走り続ける。',
+                type: 'dialogue',
+                chapter: 3,
+                next: 'n004'
+            },
+            n004: {
+                id: 'n004',
+                image: 'assets/illustrations/stories/story_04_timefreeze.png',
+                speaker: '世界王',
+                text: '時間を止める。\n\n突然、雨粒が空中で静止した。追跡者たちも動きを止める。そして、声が響く。',
+                type: 'dialogue',
+                chapter: 4,
+                next: 'n005'
+            },
+            n005: {
+                id: 'n005',
+                image: 'assets/illustrations/stories/story_05_first_replay.png',
+                speaker: '世界王',
+                text: '君に見せたいものがある。\n\nカセットテープが光り始める。これは最初の「再生」だった。',
+                type: 'dialogue',
+                chapter: 5,
+                next: 'n006'
+            },
+            n006: {
+                id: 'n006',
+                image: 'assets/illustrations/stories/story_06_distant_tower.png',
+                speaker: 'リコ',
+                text: '遠くに見える塔……あれは何？\n\n時が止まった世界で、ただ一つ、あの塔だけが微かに光っている。',
+                type: 'dialogue',
+                chapter: 6,
+                next: 'n007'
+            },
+            n007: {
+                id: 'n007',
+                image: 'assets/illustrations/stories/story_07_fragment.png',
+                speaker: '世界王',
+                text: '私は完全ではない。断片的な存在だ。\n\n君のそのカセットテープに、私の一部が封じられている。',
+                type: 'dialogue',
+                chapter: 7,
+                next: 'n008'
+            },
+            n008: {
+                id: 'n008',
+                image: 'assets/illustrations/stories/story_08_acoust_ideology.png',
+                speaker: 'リコ',
+                text: 'アコースティック・イデオロギー研究所……\n\n時の止まった世界で、この施設だけが異様な存在感を放っている。',
+                type: 'dialogue',
+                chapter: 8,
+                next: 'n009'
+            },
+            n009: {
+                id: 'n009',
+                image: 'assets/illustrations/stories/story_09_unfinished_wish.png',
+                speaker: '世界王',
+                text: '未完の願いこそが、世界を動かす力なのだ。\n\n完璧な世界では、何も生まれない。何も変わらない。',
+                type: 'dialogue',
+                chapter: 9,
+                next: 'n010'
+            },
+            n010: {
+                id: 'n010',
+                image: 'assets/illustrations/stories/story_10_choice.png',
+                speaker: '世界王',
+                text: '選択の時だ。君はこの力を信じるか？\n\nそれとも、疑うか？',
+                type: 'choice',
+                chapter: 10,
+                choices: [
+                    {
+                        text: 'あなたの言葉を信じる',
+                        effects: { Hope: 2, Crown: 1 },
+                        next: 'n011_believe'
+                    },
+                    {
+                        text: 'まだ疑いがある',
+                        effects: { Doubt: 2, Rewrite: 1 },
+                        next: 'n011_doubt'
+                    }
+                ]
+            },
+            n011_believe: {
+                id: 'n011_believe',
+                image: 'assets/illustrations/stories/story_11_believe.png',
+                speaker: '世界王',
+                text: 'その信頼に感謝する。\n\n第一ブロック完了。君の中で「希望」の力が強くなった。',
+                type: 'dialogue',
+                chapter: 10,
+                next: null
+            },
+            n011_doubt: {
+                id: 'n011_doubt',
+                image: 'assets/illustrations/stories/story_11_doubt.png',
+                speaker: 'リコ',
+                text: 'すべてを受け入れるのは難しい……\n\n第一ブロック完了。私の中で「疑念」の力が強くなった。',
+                type: 'dialogue',
+                chapter: 10,
+                next: null
+            }
+        };
+
+        // 初期化
+        function init() {
+            updateUI();
+        }
+
+        // ゲーム開始
+        function startGame() {
+            gameState.currentNode = 'n001';
+            gameState.chapter = 1;
+            gameState.variables = { Hope: 0, Doubt: 0, Rewrite: 0, Crown: 0 };
+            gameState.log = [];
+            document.getElementById('titleScreen').style.display = 'none';
+            updateUI();
+        }
+
+        // UI更新
+        function updateUI() {
+            const currentData = storyData[gameState.currentNode];
+            if (!currentData) return;
+
+            // 背景画像
+            const bgImg = document.getElementById('backgroundImage');
+            bgImg.src = currentData.image;
+            document.getElementById('fallbackBg').classList.add('hidden');
+
+            // 章表示
+            document.getElementById('chapterIndicator').textContent = `第${currentData.chapter}章`;
+
+            // 話者名
+            document.getElementById('speakerName').textContent = currentData.speaker;
+
+            // テキスト
+            document.getElementById('storyText').innerHTML = currentData.text.replace(/\n/g, '<br>');
+
+            // ログに追加
+            gameState.log.push({
+                speaker: currentData.speaker,
+                text: currentData.text,
+                chapter: currentData.chapter
+            });
+
+            // 選択肢表示
+            const choicesContainer = document.getElementById('choicesContainer');
+            const nextBtn = document.getElementById('nextBtn');
+
+            if (currentData.type === 'choice' && currentData.choices) {
+                choicesContainer.classList.remove('hidden');
+                nextBtn.style.display = 'none';
+                choicesContainer.innerHTML = '';
+
+                currentData.choices.forEach((choice, index) => {
+                    const btn = document.createElement('button');
+                    btn.className = 'choice-btn';
+                    btn.textContent = choice.text;
+                    btn.onclick = () => makeChoice(choice);
+                    choicesContainer.appendChild(btn);
+                });
+            } else {
+                choicesContainer.classList.add('hidden');
+                nextBtn.style.display = currentData.next ? 'block' : 'none';
+            }
+
+            // 章更新
+            gameState.chapter = currentData.chapter;
+
+            // オート再生
+            if (gameState.isAuto && currentData.next && currentData.type !== 'choice') {
+                setTimeout(() => {
+                    nextNode();
+                }, 3000);
+            }
+        }
+
+        // 次のノードへ
+        function nextNode() {
+            const currentData = storyData[gameState.currentNode];
+            if (currentData && currentData.next) {
+                gameState.currentNode = currentData.next;
+                updateUI();
+            }
+        }
+
+        // 選択肢処理
+        function makeChoice(choice) {
+            // 変数更新
+            if (choice.effects) {
+                Object.keys(choice.effects).forEach(key => {
+                    gameState.variables[key] += choice.effects[key];
+                });
+            }
+
+            // 次のノードへ
+            if (choice.next) {
+                gameState.currentNode = choice.next;
+                updateUI();
+            }
+        }
+
+        // 背景画像エラー時のフォールバック
+        function showFallback(img) {
+            img.style.display = 'none';
+            document.getElementById('fallbackBg').classList.remove('hidden');
+        }
+
+        // セーブモーダル
+        function showSaveModal() {
+            const modal = document.getElementById('saveModal');
+            const grid = document.getElementById('saveGrid');
+            grid.innerHTML = '';
+
+            for (let i = 1; i <= 8; i++) {
+                const slot = document.createElement('button');
+                slot.className = 'save-slot';
+                const saveData = localStorage.getItem(`worldking_save_${i}`);
+                if (saveData) {
+                    const data = JSON.parse(saveData);
+                    slot.innerHTML = `スロット ${i}<br>第${data.chapter}章<br>${new Date(data.timestamp).toLocaleString()}`;
+                } else {
+                    slot.innerHTML = `スロット ${i}<br>空きスロット`;
+                }
+                slot.onclick = () => saveGame(i);
+                grid.appendChild(slot);
+            }
+
+            modal.style.display = 'flex';
+        }
+
+        // ロードモーダル
+        function showLoadModal() {
+            const modal = document.getElementById('loadModal');
+            const grid = document.getElementById('loadGrid');
+            grid.innerHTML = '';
+
+            for (let i = 1; i <= 8; i++) {
+                const slot = document.createElement('button');
+                slot.className = 'save-slot';
+                const saveData = localStorage.getItem(`worldking_save_${i}`);
+                if (saveData) {
+                    const data = JSON.parse(saveData);
+                    slot.innerHTML = `スロット ${i}<br>第${data.chapter}章<br>${new Date(data.timestamp).toLocaleString()}`;
+                    slot.onclick = () => loadGame(i);
+                } else {
+                    slot.innerHTML = `スロット ${i}<br>空きスロット`;
+                    slot.style.opacity = '0.5';
+                }
+                grid.appendChild(slot);
+            }
+
+            modal.style.display = 'flex';
+        }
+
+        // セーブ
+        function saveGame(slot) {
+            const saveData = {
+                ...gameState,
+                timestamp: Date.now()
+            };
+            localStorage.setItem(`worldking_save_${slot}`, JSON.stringify(saveData));
+            closeSaveModal();
+        }
+
+        // ロード
+        function loadGame(slot) {
+            const saveData = localStorage.getItem(`worldking_save_${slot}`);
+            if (saveData) {
+                gameState = { ...JSON.parse(saveData) };
+                delete gameState.timestamp;
+                document.getElementById('titleScreen').style.display = 'none';
+                updateUI();
+                closeLoadModal();
+            }
+        }
+
+        // ログ表示
+        function showLog() {
+            const modal = document.getElementById('logModal');
+            const content = document.getElementById('logContent');
+            content.innerHTML = gameState.log.map(entry => 
+                `<div style="margin-bottom: 15px; padding: 10px; background: rgba(255,255,255,0.1); border-radius: 8px;">
+                    <div style="color: #88ccff; font-weight: bold;">第${entry.chapter}章 - ${entry.speaker}</div>
+                    <div>${entry.text.replace(/\n/g, '<br>')}</div>
+                </div>`
+            ).join('');
+            modal.style.display = 'flex';
+        }
+
+        // オート切り替え
+        function toggleAuto() {
+            gameState.isAuto = !gameState.isAuto;
+            const btn = event.target;
+            btn.style.background = gameState.isAuto ? 'rgba(100, 200, 100, 0.7)' : 'rgba(0, 0, 0, 0.7)';
+            btn.textContent = gameState.isAuto ? 'オート中' : 'オート';
+        }
+
+        // モーダル閉じる
+        function closeSaveModal() {
+            document.getElementById('saveModal').style.display = 'none';
+        }
+
+        function closeLoadModal() {
+            document.getElementById('loadModal').style.display = 'none';
+        }
+
+        function closeLogModal() {
+            document.getElementById('logModal').style.display = 'none';
+        }
+
+        // 初期化実行
+        init();
+    </script>
+</body>
+</html>
